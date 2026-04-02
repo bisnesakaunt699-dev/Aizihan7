@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Для вас</title>
+
+<style>
+    body {
+        margin: 0;
+        height: 100vh;
+        overflow: hidden;
+        background: black;
+        font-family: monospace;
+        color: #00ffcc;
+    }
+
+    canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+    }
+
+    #name {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 80px;
+        text-shadow: 0 0 20px #00ffcc, 0 0 40px #00ffcc;
+        white-space: nowrap;
+    }
+
+    .controls {
+        position: fixed;
+        bottom: 20px;
+        width: 100%;
+        text-align: center;
+    }
+
+    input, button {
+        padding: 10px;
+        margin: 5px;
+        border: none;
+        border-radius: 10px;
+        font-size: 16px;
+    }
+
+    button {
+        background: #00ffcc;
+        color: black;
+        cursor: pointer;
+    }
+
+    button:hover {
+        transform: scale(1.1);
+    }
+
+</style>
+</head>
+
+<body>
+
+<canvas id="bg"></canvas>
+
+<div id="name"></div>
+
+<div class="controls">
+    <input type="text" id="inputName" placeholder="Введи имя">
+    <button onclick="setName()">OK</button>
+</div>
+
+<script>
+const nameEl = document.getElementById("name");
+
+// печатающийся текст
+function typeText(text) {
+    nameEl.innerText = "";
+    let i = 0;
+    let interval = setInterval(() => {
+        nameEl.innerText += text[i];
+        i++;
+        if (i >= text.length) clearInterval(interval);
+    }, 80);
+}
+
+function setName() {
+    const value = document.getElementById("inputName").value;
+    if (value) {
+        typeText(value);
+    }
+}
+
+// 🖱️ мышка
+let mouseX = window.innerWidth / 2;
+let mouseY = window.innerHeight / 2;
+
+document.addEventListener("mousemove", (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+});
+
+// 🧠 убегание от курсора
+let currentX = mouseX;
+let currentY = mouseY;
+
+function animateText() {
+    let dx = currentX - mouseX;
+    let dy = currentY - mouseY;
+    let distance = Math.sqrt(dx*dx + dy*dy);
+
+    // если курсор близко — убегает
+    if (distance < 150) {
+        currentX += dx * 0.1;
+        currentY += dy * 0.1;
+    } else {
+        // иначе спокойно плавает
+        currentX += (mouseX - currentX) * 0.03;
+        currentY += (mouseY - currentY) * 0.03;
+    }
+
+    nameEl.style.left = currentX + "px";
+    nameEl.style.top = currentY + "px";
+    nameEl.style.transform = "translate(-50%, -50%)";
+
+    requestAnimationFrame(animateText);
+}
+
+animateText();
+
+// ⚡ ХВОСТ
+let trails = [];
+
+function createTrail(x, y) {
+    let el = document.createElement("div");
+    el.innerText = nameEl.innerText;
+    el.style.position = "absolute";
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    el.style.color = "#00ffcc";
+    el.style.opacity = "0.5";
+    el.style.pointerEvents = "none";
+    el.style.transform = "translate(-50%, -50%)";
+    el.style.textShadow = "0 0 10px #00ffcc";
+    document.body.appendChild(el);
+
+    setTimeout(() => {
+        el.style.transition = "0.5s";
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 500);
+    }, 10);
+}
+
+setInterval(() => {
+    createTrail(currentX, currentY);
+}, 80);
+
+// 🔥 ГЛИТЧ эффект
+function glitch() {
+    nameEl.style.transform = "translate(-50%, -50%) skewX(20deg)";
+    setTimeout(() => {
+        nameEl.style.transform = "translate(-50%, -50%)";
+    }, 100);
+}
+
+setInterval(glitch, 2000);
+
+// 🎮 КЛИК эффект (взрыв)
+document.addEventListener("click", (e) => {
+    for (let i = 0; i < 10; i++) {
+        let dot = document.createElement("div");
+        dot.style.position = "absolute";
+        dot.style.width = "5px";
+        dot.style.height = "5px";
+        dot.style.background = "#00ffcc";
+        dot.style.left = e.clientX + "px";
+        dot.style.top = e.clientY + "px";
+        document.body.appendChild(dot);
+
+        let angle = Math.random() * 2 * Math.PI;
+        let speed = Math.random() * 100;
+
+        let dx = Math.cos(angle) * speed;
+        let dy = Math.sin(angle) * speed;
+
+        dot.animate([
+            { transform: "translate(0,0)", opacity: 1 },
+            { transform: `translate(${dx}px, ${dy}px)`, opacity: 0 }
+        ], {
+            duration: 500
+        });
+
+        setTimeout(() => dot.remove(), 500);
+    }
+});
+
+// 🌌 частицы
+const canvas = document.getElementById("bg");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let particles = [];
+
+for (let i = 0; i < 100; i++) {
+    particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2,
+        d: Math.random() * 2
+    });
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#00ffcc";
+
+    for (let i = 0; i < particles.length; i++) {
+        let p = particles[i];
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    update();
+}
+
+function update() {
+    for (let i = 0; i < particles.length; i++) {
+        let p = particles[i];
+        p.y += p.d;
+
+        if (p.y > canvas.height) {
+            p.y = 0;
+            p.x = Math.random() * canvas.width;
+        }
+    }
+}
+
+setInterval(draw, 30);
+
+// старт
+typeText("ТВОЁ ИМЯ");
+// =======================
+// 🧠 ИИ РЕАКЦИИ
+// =======================
+const aiText = document.createElement("div");
+aiText.style.position = "fixed";
+aiText.style.top = "20px";
+aiText.style.left = "50%";
+aiText.style.transform = "translateX(-50%)";
+aiText.style.color = "#00ffcc";
+aiText.style.fontSize = "20px";
+aiText.style.opacity = "0.7";
+document.body.appendChild(aiText);
+
+const messages = [
+    "Hello, user...",
+    "I see your moves 👁️",
+    "Try to catch me 😈",
+    "You can't escape...",
+    "Click faster ⚡"
+];
+
+function randomMessage() {
+    const msg = messages[Math.floor(Math.random() * messages.length)];
+    aiText.innerText = msg;
+}
+
+setInterval(randomMessage, 3000);
+
+
+// =======================
+// 🌈 СМЕНА ТЕМ
+// =======================
+const colors = ["#00ffcc", "#ff4d6d", "#00ff88", "#00aaff", "#ffffff"];
+
+setInterval(() => {
+    let color = colors[Math.floor(Math.random() * colors.length)];
+
+    nameEl.style.color = color;
+    nameEl.style.textShadow = `0 0 10px ${color}, 0 0 30px ${color}`;
+
+}, 2000);
+
+
+// =======================
+// 🎮 МИНИ-ИГРА
+// =======================
+let score = 0;
+
+const scoreEl = document.createElement("div");
+scoreEl.style.position = "fixed";
+scoreEl.style.top = "50px";
+scoreEl.style.left = "50%";
+scoreEl.style.transform = "translateX(-50%)";
+scoreEl.style.color = "#00ffcc";
+scoreEl.style.fontSize = "18px";
+scoreEl.innerText = "Score: 0";
+document.body.appendChild(scoreEl);
+
+// если кликнул по тексту — +1 и он телепортируется
+nameEl.addEventListener("click", () => {
+    score++;
+    scoreEl.innerText = "Score: " + score;
+
+    // телепорт
+    currentX = Math.random() * window.innerWidth;
+    currentY = Math.random() * window.innerHeight;
+
+    // ускорение (сложнее игра)
+    mouseX = Math.random() * window.innerWidth;
+    mouseY = Math.random() * window.innerHeight;
+});
+
+
+// =======================
+// 💥 ДОП ЭФФЕКТ ПРИ ПОБЕДЕ
+// =======================
+setInterval(() => {
+    if (score > 10) {
+        aiText.innerText = "IMPOSSIBLE 😱";
+    }
+    if (score > 20) {
+        aiText.innerText = "YOU ARE GOD ⚡";
+    }
+}, 1000);
+</script>
+</body>
+</html>
